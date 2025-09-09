@@ -4,7 +4,7 @@
 
 #include "Loader.h"
 
-#include <ecs/Components.h>
+#include <../src/ecs/Components/Components.h>
 #include <ecs/Scripts.h>
 #include "raylib/raylib.h"
 #include "../Application.h"
@@ -22,27 +22,38 @@ void EntityLoader::execute(AssetContainer &res) {
                           GiveCamera(e);
                       });
 
-    SetEntityScript(CELL, new CellBehaviour());
-    RegisterEntity(CELL,
-                   [](entt::entity e, EntityType type)
-                   {
-                       SetIsEntityScripted(e, true);
-                       GiveComponent<CellC>(e);
-                       GiveActor(e);
-                   });
-    SetEntityScript(DEBUGGER, new DebuggerScript());
-    RegisterEntity(DEBUGGER,
-                   [](entt::entity e, EntityType type)
-                   {
-                       SetIsEntityScripted(e, true);
-                   });
+
+
     SetEntityScript(STEPMANAGER, new StepScript());
     RegisterEntity(STEPMANAGER,
                    [](entt::entity e, EntityType type)
                    {
                        SetIsEntityScripted(e, true);
-                       GiveComponent<StepC>(e);
+                       GiveComponent<TickC>(e);
 
                    });
+    SetEntityScript(HEX, new HexagonScript());
+    RegisterEntity(HEX,
+                  [](entt::entity e, EntityType type)
+                  {
+                      SetIsEntityScripted(e, true);
+                      GiveComponent<Hex>(e);
+
+                  });
+
 }
 
+/*RegisterEntity(CELL,
+                  [](entt::entity e, EntityType type)
+                  {
+                      SetIsEntityScripted(e, true);
+                      GiveComponent<CellC>(e);
+                      GiveActor(e);
+                  });
+   RegisterEntity(UNIT,
+                  [](entt::entity e, EntityType type)
+                  {
+                      SetIsEntityScripted(e, true);
+                      GiveComponent<CellC>(e);
+                      GiveActor(e);
+                  });*/

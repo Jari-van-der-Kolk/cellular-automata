@@ -29,7 +29,7 @@ struct KeybindingPresets {
 };
 */
 
-struct StepScript final : EntityScript {
+struct  StepScript final : EntityScript {
 
     void onCreate(entt::entity self) override;
     void onKeyEvent(entt::entity self) override;
@@ -37,11 +37,12 @@ struct StepScript final : EntityScript {
 
 };
 
-
-struct DebuggerScript final : EntityScript {
-    void onMouseEvent(entt::entity self) override;
+struct HexagonScript final : EntityScript {
+    void onCreate(entt::entity self) override;
+    void onKeyEvent(entt::entity self) override;
 
 };
+
 
 struct InteractorScript final :  EntityScript{
 

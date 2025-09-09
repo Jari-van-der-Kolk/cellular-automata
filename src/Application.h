@@ -34,8 +34,13 @@ using namespace magique;
 enum EntityType : uint16_t
 {
     DEBUGGER,
-    CELL,
+    HEX,
+    STRUCTURE,
+    UNIT,
     STEPMANAGER,
+    HOME_SCREEN,
+    PAUSE_MENU,
+    
     MOVABLE_CAMERA, // The camera is static and not attached to a scripted entity
 };
 

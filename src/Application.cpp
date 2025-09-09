@@ -1,11 +1,12 @@
 #include "Application.h"
 
-#include <ecs/Components.h>
+#include <ecs/Components/Components.h>
 #include <ecs/Scripts.h>
 
 #include "ecs/Systems.h"
 #include "Loading/Loader.h"
 #include "entt/entt.hpp"
+#include "raylib/raylib.h"
 //TODO
 
 //clicking on the map will result in spawning in the cell type you want
@@ -16,7 +17,6 @@
 
 
 void Application::onStartup(AssetLoader &loader) {
-
     SetTargetFPS(100);
     SET_WINDOW_STATE();
     loader.registerTask(new EntityLoader(), THREAD_ANY);
@@ -25,17 +25,16 @@ void Application::onStartup(AssetLoader &loader) {
 void Application::onLoadingFinished() {
 
 
-    debugger = CreateEntity(DEBUGGER, 0, 0, Map);
     cameraEntity = CreateEntity(MOVABLE_CAMERA, 0, 0, Map);
     stepManager = CreateEntity(STEPMANAGER, 0, 0, Map);
 
 
-    SystemHandlers::systemsHandler.subscribe([]{ SystemHandlers::SetMousePosition(screenSpacePosition); });
+    SystemHandlers::systemsUpdateHandler.subscribe([]{ SystemHandlers::SetMousePosition(screenSpacePosition); });
 }
 
 void Application::updateGame(GameState gameState) {
 
-    SystemHandlers::systemsHandler.notify();
+    SystemHandlers::systemsUpdateHandler.notify();
 }
 
 inline void Application::postTickUpdate(GameState gameState) {
@@ -51,18 +50,17 @@ void Application::drawGame(GameState gameState, Camera2D& camera)
     {
         auto& pos = GetComponent<PositionC>(e); // Get the implicit position component
 
-        switch (pos.type)
+        /*switch (pos.type)
         {
             case CELL:
             {
-                const Color& cellColor = GetComponent<CellC>(e).cellColor;
-                DrawRectangle(pos.x, pos.y,   PixelSize, PixelSize, cellColor);
+
 
                 break;
             }
             default:
                 break;
-        }
+        }*/
     }
 
     EndMode2D();

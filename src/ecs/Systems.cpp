@@ -11,265 +11,91 @@
 using namespace std;
 //systems are reactions/inputs from the scripts which happen only upon player input
 
-
-
-
-#pragma region StepSystem
-
-#pragma endregion
-
-
-#pragma region GridSystem
-
-void GridSystem::CreateCells(int radius) {
-
-    PositionC screenPosToWorld = FloorPositionToPixelSize(Application::screenSpacePosition);
-
-    if (!IsGridHashOccupied(screenPosToWorld)) {
-
-        const int size = Application::PixelSize;
-
-        for (int x = 0; x < radius * size; x += size) {
-            for (int y = 0; y < radius * size; y += size) {
-
-                screenPosToWorld.x += x;
-                screenPosToWorld.y += y;
-
-                entt::entity newEntity = CreateEntity(CELL, screenPosToWorld.x, screenPosToWorld.y, MapID::MAIN_LEVEL);
-                SetGridHash(newEntity, screenPosToWorld);
-                cells++;
-            }
-        }
-    }
-
-}
-
-std::pair<int, int> GridSystem::FloorVectorToPixelSize(const Vector2& position) {
-    return {
-        static_cast<int>(std::floor(position.x / Application::PixelSize) * Application::PixelSize),
-        static_cast<int>(std::floor(position.y / Application::PixelSize) * Application::PixelSize)
-    };
-}
-
-PositionC GridSystem::FloorPositionToPixelSize(const Vector2& position) {
-    return {
-        std::floor(position.x / Application::PixelSize) * Application::PixelSize,
-        std::floor(position.y / Application::PixelSize) * Application::PixelSize
-    };
-}
-
-GridCoord GridSystem::ToGridCoord(const PositionC& pos) {
-    return {
-        static_cast<int>(pos.x / Application::PixelSize),
-        static_cast<int>(pos.y / Application::PixelSize)
-    };
-}
-
-bool GridSystem::IsGridHashOccupied(const entt::entity self, const PositionC& pos) {
-    auto entity = GetEntityAtGridHash(pos);
-    return occupancyMap.contains(ToGridCoord(pos)) && self != entity;
-}
-
-bool GridSystem::IsGridHashOccupied(const PositionC &pos) {
-    return occupancyMap.contains(ToGridCoord(pos));
-}
-
-
-entt::entity GridSystem::GetEntityAtGridHash(const PositionC& pos) {
-    auto coord = ToGridCoord(pos);
-    auto it = occupancyMap.find(coord);
-    return (it != occupancyMap.end()) ? it->second : entt::null;
-}
-
-void GridSystem::SetGridHash(entt::entity self, const PositionC& pos) {
-    occupancyMap[ToGridCoord(pos)] = self;
-}
-
-void GridSystem::RemoveGridHash(const PositionC& pos) {
-    occupancyMap.erase(ToGridCoord(pos));
-}
-
-void GridSystem::MoveEntityHash(entt::entity self, MoveDirection dir) {
-    auto& pos = GetComponent<PositionC>(self);
-    RemoveGridHash(pos);
-    pos = MovePosition(pos, dir);
-    SetGridHash(self, pos);
-}
-
-void GridSystem::MoveEntityHash(entt::entity self, PositionC& newPos) {
-    auto& pos = GetComponent<PositionC>(self);
-    RemoveGridHash(pos);
-    pos = newPos;
-    SetGridHash(self, pos);
-}
-
-
-PositionC GridSystem::MovePosition(const PositionC& pos, const MoveDirection dir) {
-
-    PositionC newPos = pos;
-
-    switch (dir) {
-        case UP:
-            newPos.y -= Application::PixelSize;
-            break;
-
-        case DOWN:
-            newPos.y += Application::PixelSize;
-            break;
-
-        case LEFT:
-            newPos.x -= Application::PixelSize;
-            break;
-
-        case RIGHT:
-            newPos.x += Application::PixelSize;
-            break;
-
-        case LEFT_UP:
-            newPos.x -= Application::PixelSize;
-            newPos.y -= Application::PixelSize;
-            break;
-
-        case RIGHT_UP:
-            newPos.x += Application::PixelSize;
-            newPos.y -= Application::PixelSize;
-            break;
-
-        case DOWN_RIGHT:
-            newPos.x += Application::PixelSize;
-            newPos.y += Application::PixelSize;
-            break;
-
-        case DOWN_LEFT:
-            newPos.x -= Application::PixelSize;
-            newPos.y += Application::PixelSize;
-            break;
-        default:
-            break;
-    }
-
-    return newPos;
-}
-
-void GridSystem::Move(entt::entity self) {
-
-    auto& cellC = GetComponent<CellC>(self);
-
-    MoveDirection moveDir = GetUnoccupiedMoveDirection(self, cellC.type);
-    MoveEntityHash(self, moveDir);
-}
-
-bool GridSystem::HasUnoccupiedMovePosition(entt::entity self, CellTypes cellType) {
-
-    const PositionC& currentPos = GetComponent<PositionC>(self);
-    PositionC nextPos = currentPos;
-
-    for (auto moveDir : MovementPresets.find(cellType)->second) {
-        nextPos = MovePosition(currentPos, moveDir);
-
-        if (!IsGridHashOccupied(self, nextPos)) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-bool GridSystem::HasUnoccupiedMoveDirection(entt::entity self, MoveDirection moveDir) {
-    const PositionC& currentPos = GetComponent<PositionC>(self);
-    PositionC nextPos = MovePosition(currentPos, moveDir);
-
-    if (IsGridHashOccupied(self, nextPos)) {
-        return false;
-    }
-
-    return true;
-}
-
-PositionC GridSystem::GetUnoccupiedPosition(entt::entity self, CellTypes cellType){
-    const PositionC& currentPos = GetComponent<PositionC>(self);
-
-    for (auto moveDir : MovementPresets.find(cellType)->second) {
-        PositionC nextPos = MovePosition(currentPos, moveDir);
-
-        if (IsGridHashOccupied(self, nextPos)) {
-            continue;
-        }
-
-        return nextPos;
-    }
-
-    return currentPos;
-}
-
-bool GridSystem::CheckBlockadeDirection(entt::entity self, PositionC other, MoveDirection moveDir) {
-    if (BlockadeDirection.contains(moveDir)) {
-
-        if (IsGridHashOccupied(self, other) || !HasUnoccupiedMoveDirection(self, BlockadeDirection.find(moveDir)->second)){
-            return  true;
-        }
-        if (IsGridHashOccupied(self, other)) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-MoveDirection GridSystem::GetUnoccupiedMoveDirection(entt::entity self, CellTypes cellType) {
-    const PositionC& currentPos = GetComponent<PositionC>(self);
-
-    for (auto moveDir : MovementPresets.find(cellType)->second) {
-        PositionC nextPos = MovePosition(currentPos, moveDir);
-
-        if (CheckBlockadeDirection(self, nextPos, moveDir)) {
-           continue;
-        }
-        if (SwitchConditionsCheck(self, nextPos)) {
-            auto other = GetEntityAtGridHash(nextPos);
-            Switch(self, other, moveDir);
-            return NONE;
-        }
-        if (IsGridHashOccupied(self, nextPos)) {
-            continue;
-        }
-
-
-
-        return moveDir;
+static void sys_update_worldpos(entt::registry& r) {
+    auto view = r.view<C_HexCoord, C_RenderHex>(entt::exclude<C_WorldPos>);
+    for (auto e : view) {
+        auto& hc = view.get<C_HexCoord>(e);
+        auto& rd = view.get<C_RenderHex>(e);
+        r.emplace<PositionC>(e, C_WorldPos{ hex_to_pixel(hc.hex, rd.size) });
     }
 
 
-
-    return NONE;
+    auto dirty = r.view<C_HexCoord, C_RenderHex, PositionC>();
+    for (auto e : dirty) {
+        auto& hc = dirty.get<C_HexCoord>(e);
+        auto& rd = dirty.get<C_RenderHex>(e);
+        dirty.get<PositionC>(e).x = hex_to_pixel(hc.hex, rd.size);
+    }
 }
 
-bool GridSystem::SwitchConditionsCheck(entt::entity self, PositionC& nextPos) {
 
-    auto& cellC = GetComponent<CellC>(self);
-    const auto& otherEntity = GetEntityAtGridHash(nextPos);
+static void sys_render(entt::registry& r, const Camera2D& cam) {
+    BeginMode2D(cam);
 
-    if (EntityHasComponents<CellC>(otherEntity)) {
-        const auto& otherCellC = GetComponent<CellC>(otherEntity);
 
-        for (auto t : SwitchConditions.find(cellC.type)->second) {
-            if (t == otherCellC.type) {
-                return true;
-            }
-        }
+    // Base hexes
+    auto base = r.view<C_WorldPos, C_RenderHex>(entt::exclude<T_Hovered, T_Selected>);
+    for (auto e : base) {
+        const auto& wp = base.get<C_WorldPos>(e);
+        const auto& rd = base.get<C_RenderHex>(e);
+        draw_hex_filled(wp.pos, rd.size, rd.fill, rd.outline);
     }
 
-    return false;
+
+    // Hovered on top
+    auto hovered = r.view<C_WorldPos, C_RenderHex, T_Hovered>();
+    for (auto e : hovered) {
+        const auto& wp = hovered.get<C_WorldPos>(e);
+        const auto& rd = hovered.get<C_RenderHex>(e);
+        draw_hex_filled(wp.pos, rd.size, Color{ 70, 120, 200, 70 }, Color{ 120,170,255, 200 });
+    }
+
+
+    // Selected on top of that
+    auto selected = r.view<C_WorldPos, C_RenderHex, T_Selected>();
+    for (auto e : selected) {
+        const auto& wp = selected.get<C_WorldPos>(e);
+        const auto& rd = selected.get<C_RenderHex>(e);
+        draw_hex_filled(wp.pos, rd.size, Color{ 220, 190, 60, 70 }, Color{ 255, 220, 80, 220 });
+    }
+
+
+    EndMode2D();
 }
 
-void GridSystem::Switch(entt::entity self, entt::entity other, MoveDirection cellType) {
 
-    auto selfPos = GetComponent<PositionC>(self);
-    auto otherPos = GetComponent<PositionC>(other);
-    PositionC selfPosCopy = selfPos;
-    PositionC otherPosCopy = otherPos;
-    MoveEntityHash(other, selfPosCopy);
-    MoveEntityHash(self, otherPosCopy);
+// Update hover/selection tags based on mouse
+static void sys_pick(entt::registry& r, const Camera2D& cam, float hexSize,
+    const std::unordered_map<std::uint64_t, entt::entity>& index) {
+    // Clear old hover tag
+    auto hov = r.view<T_Hovered>();
+    for (auto e : hov) r.remove<T_Hovered>(e);
+
+
+    // Mouse world -> hex
+    Vector2 mouse = GetMousePosition();
+    Vector2 world = GetScreenToWorld2D(mouse, cam);
+    Hex h = hex_round(pixel_to_hex(world, hexSize));
+
+
+    auto it = index.find(hex_key(h));
+    if (it != index.end()) {
+        r.emplace_or_replace<T_Hovered>(it->second);
+        if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+            // Clear previous selection and set new
+            auto sel = r.view<T_Selected>();
+            for (auto e : sel) r.remove<T_Selected>(e);
+            r.emplace_or_replace<T_Selected>(it->second);
+        }
+    }
 }
+
+
+
+
+
+
+
+
 #pragma endregion
 

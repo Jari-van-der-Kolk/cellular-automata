@@ -16,7 +16,8 @@ add_executable(Application ${GAME_FILES}
         src/Misc/Timer.h
         src/Misc/Event.h
         src/Misc/DoOnce.h
-        src/ecs/Cells/Presets.h
+        src/ecs/Components/Hexagon.h
+        src/ecs/Components/Tick.h
         #[[ src/ecs/Scripts.cpp
          src/ecs/Scripts.h
          src/ecs/Systems.cpp
