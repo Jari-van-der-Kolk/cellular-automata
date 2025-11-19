@@ -24,7 +24,9 @@ static void sys_update_worldpos(entt::registry& r) {
     for (auto e : dirty) {
         auto& hc = dirty.get<C_HexCoord>(e);
         auto& rd = dirty.get<C_RenderHex>(e);
-        dirty.get<PositionC>(e).x = hex_to_pixel(hc.hex, rd.size);
+        auto p = hex_to_pixel(hc.hex, rd.size);
+        dirty.get<PositionC>(e).x = p.x;
+        dirty.get<PositionC>(e).y = p.y;
     }
 }
 

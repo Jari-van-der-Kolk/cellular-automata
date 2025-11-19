@@ -1,7 +1,6 @@
 #include "Application.h"
 
 #include <ecs/Components/Components.h>
-#include <ecs/Scripts.h>
 
 #include "ecs/Systems.h"
 #include "Loading/Loader.h"
